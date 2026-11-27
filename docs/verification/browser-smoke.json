@@ -1,0 +1,12 @@
+{
+  "mode": "demo",
+  "candidate_buttons": [
+    "深圳市宝安区深圳宝安国际机场",
+    "广州市白云区广州白云国际机场"
+  ],
+  "route_after_selection": true,
+  "download_status": 200,
+  "history_after_reload": true,
+  "mobile_width": 390,
+  "mobile_overflow": false
+}

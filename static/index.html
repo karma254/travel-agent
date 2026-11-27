@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>智能出行助手</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<aside><h1>智能出行助手</h1><p id="mode">连接中…</p><button id="new">＋ 新建会话</button><nav id="sessions"></nav></aside>
+<main><header><strong>天气 · 路线 · 行程单</strong><span>本地学习版</span></header>
+<details id="state-panel"><summary>当前行程与地点确认</summary><div id="trip-state"></div><div id="candidates"></div></details>
+<section id="messages" aria-live="polite"></section>
+<div class="examples"><button data-example="查询北京当前天气">北京天气</button><button data-example="明天从广州塔到深圳北站，驾车少收费，查询两地天气">两地天气与路线</button><button data-example="目的地改成深圳机场">修改目的地</button><button data-example="从广州塔到机场，驾车">地点确认</button><button data-example="把刚才的结果导出成报告">导出报告</button></div>
+<form id="chat"><label for="input">输入问题</label><textarea id="input" rows="3" maxlength="3000" placeholder="例如：查询北京当前天气"></textarea><div><span id="status" role="status"></span><button id="send" type="submit">发送</button></div></form>
+</main><script src="/app.js" defer></script></body></html>

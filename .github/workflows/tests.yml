@@ -1,0 +1,19 @@
+name: Offline tests
+on: [push, pull_request]
+jobs:
+  windows-python312:
+    runs-on: windows-latest
+    env:
+      PYTHONUTF8: '1'
+      APP_MODE: demo
+      APP_ENGINE: guarded
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: requirements.lock.txt
+      - run: python -m pip install -r requirements.lock.txt
+      - run: python -m pip check
+      - run: python -m pytest -q --basetemp=.pytest-tmp
