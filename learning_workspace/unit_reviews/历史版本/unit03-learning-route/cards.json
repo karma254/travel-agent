@@ -1,0 +1,78 @@
+[
+  [
+    "01-data",
+    "先看懂数据，再串起查询",
+    "小节 01—03 · 自己写 provider_client.py 的起点",
+    [
+      [
+        "01 认识地点结果 · 键和值在哪一层",
+        "主题：字典、列表、字符串，以及外层结果和内层 data。\n你的疑问：candidates 对应的值，也是一个字典吗？\n先看形状：\n{\"data\": {\"candidates\": [{\"address\": \"广州塔\", \"adcode\": \"440105\"}]}}\n\n复查要点：data 是字典，candidates 的值是列表。\n这个列表的第一项，才是整个地点字典。"
+      ],
+      [
+        "02 取出地点编码 · 每次取完写下类型",
+        "data = result[\"data\"]            → 字典\ncandidates = data[\"candidates\"]  → 列表\nplace = candidates[0]            → 地点字典\nadcode = place[\"adcode\"]         → 字符串 \"440105\"\n\n你的卡点：[0] 会直接取出广州塔吗？\n[0] 先取整个地点字典，再用键取具体字段。"
+      ],
+      [
+        "03 手写简版 Amap · 把一次查询走完",
+        "provider = Amap()\nresult = await provider.geocode(\"广州塔\")\n# 检查 ok，再确认候选恰好一项，随后取 adcode。\nweather = await provider.weather(adcode, \"current\")\n\n练习结果：来源「我写的模拟数据」，发布 08:00，查询 12:00。\n你的做法：先在练习文件自己定义类，再回头对照项目版 Amap。\n复习入口：learning_workspace/provider_client.py"
+      ]
+    ]
+  ],
+  [
+    "02-calls",
+    "弄清对象、返回和双星号",
+    "小节 04—06 · 你反复追问过的三个调用问题",
+    [
+      [
+        "04 创建对象 · 参数交给谁，self 指向谁",
+        "provider = Amap(cfg, transport)\n# cfg 交给 __init__ 的 settings，transport 交给 transport。\n# 初始化方法把配置和传输器保存到新对象。\n\nprovider.geocode(\"北京\")\n# 方法运行时，self 指向点号前的 provider 对象。\n你的疑问：__init__ 在哪里？geocode 又从哪冒出来？\n复查时沿 Amap 的导入或定义，找到类里的方法。"
+      ],
+      [
+        "05 ok() 包装结果 · 一次次返回给调用方",
+        "def ok(data, **meta):\n    return {\"ok\": True, \"data\": data, **meta}\n\n输入 {\"candidates\": [place]}，整体放进结果的 data。\nok() 返回给 geocode()；geocode() 再返回给 main()。\n\n你的错误：if not [\"ok\"]: → 应取 result[\"ok\"] 再判断。\n成功检查通过后，才能继续读取查询数据。"
+      ],
+      [
+        "06 meta() 和 ** · 先拆开，再跟执行",
+        "record = rows[0]\nfields = self.meta()  # 调类里定义的 meta()，拿到字典\nresult = ok(record, **fields)\nreturn result\n\n** 在定义处收参数，在调用处展开为名字=值。\n** 在字典里展开键和值；这是你说的“融合字典”。\n最终 data 放天气记录，source、queried_at、demo 放外层。"
+      ]
+    ]
+  ],
+  [
+    "03-experiments",
+    "用输出理解请求和缺失值",
+    "小节 07—09 · 你亲手改代码、排错的三个实验",
+    [
+      [
+        "07 模拟 HTTP · count 到底什么时候加一",
+        "count = 0 → 定义 handler → 创建 transport/client\n# 此时仍是 0，handler 函数体还没被调用。\n第一次 client.get → handler 运行 → count = 1\n第二次 client.get → handler 运行 → count = 2\n\n你的困惑：“刚才不已经是 2 了吗？”\n那次讲解先演示了后半程，又回到开头，混淆了时间点。\n从头运行时，只跟这一轮执行到的位置。"
+      ],
+      [
+        "08 重试与业务失败 · 两个实验对照",
+        "第一次 503 → 重试 → 200 且正文 status=\"1\"\n输出：查询成功 True，请求次数 2。\n\n第一次就 HTTP 200，正文 status=\"0\"\n输出：查询成功 False，请求次数 1。\n\n你曾保留首次 503 分支，因此打印 False / 2。\n改完 handler，要确认它第一次究竟返回哪个 HTTP 状态码。"
+      ],
+      [
+        "09 路线耗时 · 字符串秒数变分钟",
+        "\"120\" → float(...) / 60 → 2.0\n\"0\"   → float(...) / 60 → 0.0\n缺少字段 → cost.get(...) 得 None → 保留 None\n\n你遇到过：字典仍是 \"120\"，因为建字典早于换算。\n第三轮仍是 0.0，因为建字典的语句放在 else 里。\n先 if/else 赋值，再每轮创建 route，最后打印。\n复习入口：route_duration_experiment.py"
+      ]
+    ]
+  ],
+  [
+    "04-project",
+    "把练习对回项目和测试",
+    "小节 10—12 · 明确每一层负责什么",
+    [
+      [
+        "10 参考程序 · 从北京走到天气结果",
+        "geocode(\"北京\") → candidates → 确认唯一地点\n[0][\"adcode\"] → \"110000\" → weather(..., \"current\")\n返回天气结果 → json.dumps(...) → print(...)\n\n实时模式里，get() 发 HTTP，业务方法整理字段。\nreporttime 在 data 内层，queried_at 在结果外层。\n你的 KeyError 来自把查询时间当成 data 内层字段。\n复习入口：lessons/stage01_provider.py"
+      ],
+      [
+        "11 maps.py · 接收任务，调用 provider",
+        "try:\n    return await provider.geocode(address.strip(), city.strip())\nexcept ProviderError as exc:\n    return failed(exc.code, exc.message)\n\n成功时交回查询结果，抛 ProviderError 时生成失败字典。\n路线入口转交坐标、方式和偏好；stdio 用于服务收发消息。\n当前只记 @mcp.tool() 登记工具，后续再研究装饰器。"
+      ],
+      [
+        "12 测试 · 用断言固定已经验证的行为",
+        "assert count == 1 → 业务拒绝只发一次请求。\npytest.raises(ProviderError) → 预期并接住指定错误。\n\n503 后重试；第二次同参查询走缓存，累计 HTTP 仍是 2 次。\n1234 米变 1.23 公里，缺少耗时保留 None。\n教学预报有四条记录，前两条日期不同。\n复习入口：tests/test_core.py\n已运行记录：2026-11-26，两组测试共 49 passed。"
+      ]
+    ]
+  ]
+]

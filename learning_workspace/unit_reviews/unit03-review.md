@@ -2,6 +2,8 @@
 
 复核日期 2026-11-26。本单元从读不懂 `provider.py` 开始，先自己写简版 `Amap`，再做 HTTP 重试和路线耗时实验，最后回到项目源码。复习时每次只跟一条执行路径，同时记下当前在哪个函数、变量里是什么，以及这一行跑完会去哪里。
 
+2026-11-28 增补了地图入口、异常转换与测试的学习进度，并将速查图重排为 11 张个人易错点卡片。[按遇到的问题找图片](C:/Users/C/IdeaProjects/travel-agent/learning_workspace/unit_reviews/历史版本/unit03-cards-v2/README.md)。
+
 ## 1. 学到哪里了
 
 | 环节 | 学习记录 |
@@ -10,7 +12,7 @@
 | HTTP 故障实验 | 跑过一次 503 后重试成功，也跑过 HTTP 200 但正文 `status="0"` 的情况。先试了交互终端，后来用独立脚本逐行跟读。 |
 | 路线耗时 | 亲手改过取值、赋值和缩进，跑出 `2.0`、`0.0`、`None`。能解释把缺失写成零会丢掉什么信息。 |
 | 项目参考程序 | 已逐行串起教学模式下的查地点、取编码、查天气和打印。实时分支也读到了 HTTP、字段适配和天气结果包装。 |
-| MCP 和测试 | 已读到 `maps.py` 把查询交给 `Amap.geocode()`。`try/except` 和路线入口留作下一段逐行学习。两组测试已实跑通过，下面有源码索引。 |
+| MCP 和测试 | 已逐段读过地点入口、参数检查、`try/except` 转换失败结果、路线入口和 stdio 启动；已讲解业务失败、重试与缓存、路线缺失耗时和预报日期四条测试。两组测试在 2026-11-26 实跑共 49 项通过。 |
 
 三个核心文件各有自己的工作。可以借用 Spring 项目的分工来理解。
 
@@ -319,9 +321,17 @@ flowchart TD
 
 ## 8. 读到的 MCP 入口与测试
 
-先把 [maps.py](../../mcp_servers/maps.py) 当作一组普通函数。文件开头创建项目版 `provider = Amap()`。这个文件的 `geocode(address, city="")` 做基本长度检查，再执行 `return await provider.geocode(address.strip(), city.strip())`。这就是目前逐行讲解停下的位置。
+先把 [maps.py](../../mcp_servers/maps.py) 当作一组普通函数。文件开头创建项目版 `provider = Amap()`。这个文件的 `geocode(address, city="")` 做基本长度检查，再执行 `return await provider.geocode(address.strip(), city.strip())`。它接收任务，交给 provider，最后返回结果。
 
-继续读时，重点看紧跟其后的 `except ProviderError as exc:`。它拿到 `exc.code` 和 `exc.message`，调用 `failed(exc.code, exc.message)`，把异常转换成调用方能读取的失败结果。路线入口 `plan_route()` 则把起点坐标、终点坐标、出行方式和偏好交给 `provider.route(...)`。装饰器的工作机制留待后续单元。
+`except ProviderError as exc:` 接住 ProviderError，并用 `exc.code` 和 `exc.message` 调用 `failed(...)`，把异常转换成调用方能读取的失败结果。路线入口 `plan_route()` 则把起点坐标、终点坐标、出行方式和偏好交给 `provider.route(...)`。直接运行文件时，`mcp.run(transport='stdio')` 启动服务。`@mcp.tool()` 目前只需记作登记工具，工作机制留待后续单元。
+
+测试中 `with pytest.raises(ProviderError) as exc:` 表示预期指定异常，`exc.value` 才是被接住的错误对象。若没有抛错或异常类型不符，测试失败。`assert` 检查条件必须成立。缓存测试连续调用两次查北京，首次经历 503 和 200，第二次同参命中缓存，所以累计 HTTP 请求仍为两次。
+
+### 本单元讲解中最容易丢失的位置
+
+本次对话反复卡住的地方，是刚弄清一个值，又遇到新的函数名或紧凑语法。例如 `geocode` 来自哪个类、`meta` 定义在哪里、函数返回给谁，以及当前究竟执行到了第几次请求。讲解中曾先假设两次 handler 已执行、再跳回程序开头，导致计数器的时间点混淆。复习时在纸上记三个东西：当前函数、刚执行完的行、变量当前的值。每轮循环单独跟完，再换下一轮。
+
+你提出应自己打代码、在不懂时停下，并指出复述答案式提问帮助有限。后续复习采用实际错误对照和短代码实验；需要拆行时，明确指出展开后的写法与源码的对应关系。读完一轮讲解代表已有跟读记录，独立重写或独立复现可继续用文末练习核对。
 
 | 测试 | 建议先盯住的断言 |
 | --- | --- |
